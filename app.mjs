@@ -1,4 +1,4 @@
-import {config} from './config.mjs?v=developer-bot';
+import {config} from './config.mjs?v=lead-request';
 import {day} from './data.mjs';
 import {load,save,reset,book,interval,selectProfession} from './store.mjs';
 import {icon,esc,btn,heading} from './components.mjs';
@@ -14,6 +14,14 @@ const isCoach=()=>role==='coach';
 const validDemo=config.demo===true;
 const salesTelegram=/^https:\/\/t\.me\/[A-Za-z][A-Za-z0-9_]{3,31}$/.test(config.salesTelegram)
   ?config.salesTelegram:'';
+const leadTelegram=/^https:\/\/t\.me\/[A-Za-z][A-Za-z0-9_]{3,31}$/.test(config.requestTelegram)
+  ?config.requestTelegram+'?text='+encodeURIComponent('Константин, привет! Посмотрел(а) демо «Конструктор Эксперт». Хочу обсудить приложение для моей профессии.'):'';
+function countProfession(profession) {
+  if(!Object.hasOwn(professions,profession)||!/^https:\/\//.test(config.professionEventEndpoint)) return;
+  fetch(config.professionEventEndpoint,{method:'POST',body:profession,keepalive:true,credentials:'omit',
+    referrerPolicy:'no-referrer'}).catch(()=>{});
+}
+
 const clientTabs=[['home','Главная','home'],['visits','Встречи','calendar'],['development','Развитие','leaf'],['profile','Профиль','user']];
 const coachTabs=[['coach','Главная','home'],['calendar','Календарь','calendar'],['clients','Клиенты','people'],['more','Ещё','more']];
 const bookingPages=new Set(['catalog','format','slot','intake','review','success']);
@@ -55,6 +63,8 @@ function render(scroll=false){
     '</div></header><main tabindex="-1">'+(validDemo?'<span class="badge">Демо · тестовые данные</span>':'')+
     (trail.length?'<div>'+btn(icon('back')+'Назад','back','back')+'</div>':'')+
     (validDemo&&page==='home'?btn('Выбери профессию','customize','btn secondary wide'):'')+body+
+    (validDemo&&page==='home'&&leadTelegram?'<a class="btn wide" data-action="lead-contact" href="'+
+      esc(leadTelegram)+'" target="_blank" rel="noopener noreferrer">Оставить заявку</a>':'')+
     (validDemo&&page==='home'&&salesTelegram?'<a class="btn wide sales-cta" data-action="sales-contact" href="'+
       esc(salesTelegram)+'" target="_blank" rel="noopener noreferrer">Узнать больше</a>':'')+'</main>'+
     (validDemo?'<nav class="nav" aria-label="Основная навигация">'+tabs.map(([id,label,symbol])=>btn(icon(symbol)+esc(label),'root','',id,active===id?'aria-current="page"':'')).join('')+'</nav>':'')+'</div>';
@@ -95,9 +105,10 @@ app.addEventListener('click',event=>{
   const {action,value}=control.dataset;
   const x=state.bookings.find(b=>b.id===value);
   switch(action){
+    case 'lead-contact':
     case 'sales-contact':
       if(sdk()?.initData&&typeof sdk().openTelegramLink==='function'){
-        event.preventDefault();sdk().openTelegramLink(salesTelegram);
+        event.preventDefault();sdk().openTelegramLink(action==='lead-contact'?leadTelegram:salesTelegram);
       }
       break;
     case 'theme':state.settings.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';persist();render();break;
@@ -206,11 +217,15 @@ app.addEventListener('submit',event=>{
       if(!get('title')||!get('body'))return message('Заполните название и текст.');
       state.materials.push({id:crypto.randomUUID(),title:get('title'),body:get('body')});break;
     case 'notifications':Object.assign(state.settings,{remind:on('remind'),digest:on('digest')});break;
-    case 'profession':
-      state=selectProfession(get('profession'));
+    case 'profession': {
+      const profession=get('profession');
+      if(!Object.hasOwn(professions,profession))return;
+      state=selectProfession(profession);
+      countProfession(profession);
       calendar={mode:'Неделя',date:day()};
       role='client';
       root('home');return;
+    }
     case 'settings':
       if(!get('name')||!get('description')||!get('contact'))return message('Заполните все поля.');
       Object.assign(state.settings,{name:get('name').slice(0,80),description:get('description').slice(0,500),

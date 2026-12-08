@@ -7,6 +7,7 @@ import {professions,professionPalette,contactTitle,developmentMaterials} from '.
 import {contrasted,telegramSurface} from './practice-colors.mjs';
 
 const app=document.querySelector('#app');
+let professionHintPending=true;
 const toast=document.querySelector('#toast');
 let state=load(),role='client',route={page:'home',value:''},trail=[],draft={},calendar={mode:'Неделя',date:day()},timer;
 const sdk=()=>window.Telegram?.WebApp;
@@ -62,7 +63,7 @@ function render(scroll=false){
     btn(icon('sun'),'theme','icon-btn','','aria-label="Сменить тему"')+(validDemo?btn(roleLabel,'role','mode'):'')+
     '</div></header><main tabindex="-1">'+(validDemo?'<span class="badge">Демо · тестовые данные</span>':'')+
     (trail.length?'<div>'+btn(icon('back')+'Назад','back','back')+'</div>':'')+
-    (validDemo&&page==='home'?btn('Выбери профессию','customize','btn secondary wide'):'')+body+
+    (validDemo&&page==='home'?btn('Выбери профессию','customize','btn secondary wide'+(professionHintPending?' profession-hint':'')):'')+body+
     (validDemo&&page==='home'&&leadTelegram?'<a class="btn wide" data-action="lead-contact" href="'+
       esc(leadTelegram)+'" target="_blank" rel="noopener noreferrer">Оставить заявку</a>':'')+
     (validDemo&&page==='home'&&salesTelegram?'<a class="btn wide sales-cta" data-action="sales-contact" href="'+
@@ -99,6 +100,12 @@ function downloadCalendar(x){
   const a=document.createElement('a');a.href=url;a.download='smartcoach-demo.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const moveDay=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+app.addEventListener('animationend',event=>{
+  if(event.animationName==='profession-hint-pulse'&&event.target.matches('button[data-action="customize"]')) {
+    professionHintPending=false;
+    event.target.classList.remove('profession-hint');
+  }
+});
 app.addEventListener('click',event=>{
   const control=event.target.closest('[data-action]');
   if(!control||!validDemo)return;
@@ -120,7 +127,7 @@ app.addEventListener('click',event=>{
         root('calendar');
       }
       break;
-    case 'customize':role='coach';root('customize');break;
+    case 'customize':professionHintPending=false;role='coach';root('customize');break;
     case 'root':root(value);break;
     case 'go':go(value);break;
     case 'back':back();break;

@@ -46,14 +46,21 @@ function materialCard(material,profession){
     'material','card material',material.id);
 }
 
+const portraitTiles = {
+  expert: '0 0 627 627',
+  psychologist: '627 0 627 627',
+  lawyer: '0 627 627 627',
+  trainer: '627 627 627 627',
+};
+
 export function clientHome(s){
   const next=s.bookings.filter(x=>x.client===(s.api?String(s.profile.id):'demo') && (s.api?x.status==='confirmed'&&Date.parse(x.start)>Date.now():future(x))).sort(order)[0];
   const profession=s.settings.profession;
   const isBeauty=!s.api&&profession==='beauty';
   const demoPortrait=isBeauty
     ? '<img src="./assets/beauty-portrait.jpg" alt="Портрет Софии Мироновой">'
-    : !s.api&&Object.hasOwn(professions,profession)&&profession!=='coach'
-    ? '<div class="expert-portrait expert-portrait-'+profession+'" role="img" aria-label="Портрет специалиста"><img src="./assets/expert-portraits.png" alt=""></div>'
+    : !s.api&&Object.hasOwn(portraitTiles,profession)
+    ? '<div class="expert-portrait"><svg role="img" aria-label="Портрет специалиста" viewBox="'+portraitTiles[profession]+'" preserveAspectRatio="xMidYMin slice"><image href="./assets/expert-portraits.png" width="1254" height="1254"/></svg></div>'
     : '';
   const hero='<section class="hero"><div class="hero-copy"><p>'+esc(s.api?s.settings.specialization:s.settings.specialization||config.coach.role)+'</p><h2>'+esc(s.settings.name)+'</h2><p>'+esc(s.settings.description)+'</p>'+btn(isBeauty?'Выбрать услугу':profession==='trainer'?'Записаться на тренировку':profession&&profession!=='coach'?'Записаться на консультацию':'Записаться на сессию','go','btn','catalog')+'</div>'+
     (demoPortrait||(s.api&&!s.settings.photo?'<div class="portrait-fallback" aria-hidden="true"></div>':

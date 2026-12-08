@@ -27,18 +27,19 @@ main>.section:first-child{margin-top:0;margin-bottom:20px}
 .fields input:not([type=checkbox]),.fields textarea,.fields select{font-size:16px}
 a:focus-visible{outline:2px solid var(--telegram);outline-offset:3px}
 
-.expert-portrait{
-  background-image:url('./assets/expert-portraits.png');
-  background-size:200% auto;
+.expert-portrait {
   position:relative;
   overflow:hidden;
-  background-repeat:no-repeat;
   background-color:var(--sage);
 }
-.expert-portrait-expert{background-position:0 0}
-.expert-portrait-psychologist{background-position:100% 0}
-.expert-portrait-lawyer{background-position:0 100%}
-.expert-portrait-trainer{background-position:100% 100%}
+.expert-portrait svg {
+  display:block;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
 
 .material-cover {
   min-height: 100px;
@@ -70,24 +71,6 @@ a:focus-visible{outline:2px solid var(--telegram);outline-offset:3px}
   .material-cover-psychologist { --cover-crop: inset(0 40% 0 40%); }
   .material-cover-lawyer { --cover-crop: inset(0 20% 0 60%); }
   .material-cover-trainer { --cover-crop: inset(0 0 0 80%); }
-}
-
-.expert-portrait img { display:none; }
-@supports (object-view-box: inset(0 50% 50% 0)) {
-  .expert-portrait { background-image:none; }
-  .expert-portrait img {
-    display:block;
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    object-view-box:var(--portrait-crop);
-  }
-  .expert-portrait-expert { --portrait-crop:inset(0 50% 50% 0); }
-  .expert-portrait-psychologist { --portrait-crop:inset(0 0 50% 50%); }
-  .expert-portrait-lawyer { --portrait-crop:inset(50% 50% 0 0); }
-  .expert-portrait-trainer { --portrait-crop:inset(50% 0 0 50%); }
 }
 
 .with-help { position:relative; min-width:0; }

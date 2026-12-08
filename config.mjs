@@ -1,7 +1,7 @@
 // Настройки практики и бренда: демонстрационные данные, без секретов.
 export const config = {
   name: 'КонструкторЭксперт', logo: '✳', demo: true,
-  salesTelegram: 'https://t.me/kosmos26',
+  salesTelegram: 'https://t.me/Razrabotka_AIbot',
   coach: { name: 'Анна Ветрова', portrait: './assets/portrait.jpg', role: 'Коуч по личному развитию', description: 'Помогаю разобраться в целях и выбрать следующий шаг в работе и жизни.', contact: 'coach@example.test' },
   palette: { bg:'#F2F5F3', primary:'#365D4C', sage:'#DDEBE3', ink:'#253C32', sand:'#EEE8DC', telegram:'#147BA9' },
   services: [

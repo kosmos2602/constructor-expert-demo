@@ -1,4 +1,4 @@
-import {config} from './config.mjs';
+import {config} from './config.mjs?v=developer-bot';
 import {day} from './data.mjs';
 import {load,save,reset,book,interval,selectProfession} from './store.mjs';
 import {icon,esc,btn,heading} from './components.mjs';

@@ -63,7 +63,7 @@ function render(scroll=false){
     btn(icon('sun'),'theme','icon-btn','','aria-label="Сменить тему"')+(validDemo?btn(roleLabel,'role','mode'):'')+
     '</div></header><main tabindex="-1">'+(validDemo?'<span class="badge">Демо · тестовые данные</span>':'')+
     (trail.length?'<div>'+btn(icon('back')+'Назад','back','back')+'</div>':'')+
-    (validDemo&&page==='home'?btn('Выбери профессию','customize','btn secondary wide'+(professionHintPending?' profession-hint':'')):'')+body+
+    (validDemo&&page==='home'?btn('Поменять профессию','customize','btn secondary wide'+(professionHintPending?' profession-hint':'')):'')+body+
     (validDemo&&page==='home'&&leadTelegram?'<a class="btn wide" data-action="lead-contact" href="'+
       esc(leadTelegram)+'" target="_blank" rel="noopener noreferrer">Оставить заявку</a>':'')+
     (validDemo&&page==='home'&&salesTelegram?'<a class="btn wide sales-cta" data-action="sales-contact" href="'+
@@ -101,7 +101,7 @@ function downloadCalendar(x){
 }
 const moveDay=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 app.addEventListener('animationend',event=>{
-  if(event.animationName==='profession-hint-pulse'&&event.target.matches('button[data-action="customize"]')) {
+  if(event.animationName==='profession-hint-wiggle'&&event.target.matches('button[data-action="customize"]')) {
     professionHintPending=false;
     event.target.classList.remove('profession-hint');
   }

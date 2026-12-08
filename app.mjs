@@ -55,8 +55,8 @@ function render(scroll=false){
     '</div></header><main tabindex="-1">'+(validDemo?'<span class="badge">Демо · тестовые данные</span>':'')+
     (trail.length?'<div>'+btn(icon('back')+'Назад','back','back')+'</div>':'')+
     (validDemo&&page==='home'?btn('Выбери профессию','customize','btn secondary wide'):'')+body+
-    (validDemo&&page==='home'&&salesTelegram?'<a class="btn secondary wide" data-action="sales-contact" href="'+
-      esc(salesTelegram)+'" target="_blank" rel="noopener noreferrer">Хочу такое приложение</a>':'')+'</main>'+
+    (validDemo&&page==='home'&&salesTelegram?'<a class="btn wide sales-cta" data-action="sales-contact" href="'+
+      esc(salesTelegram)+'" target="_blank" rel="noopener noreferrer">Узнать больше</a>':'')+'</main>'+
     (validDemo?'<nav class="nav" aria-label="Основная навигация">'+tabs.map(([id,label,symbol])=>btn(icon(symbol)+esc(label),'root','',id,active===id?'aria-current="page"':'')).join('')+'</nav>':'')+'</div>';
   const back=sdk()?.BackButton;
   if(back){if(trail.length)back.show();else back.hide();}

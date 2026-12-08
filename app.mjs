@@ -11,6 +11,28 @@ let professionHintPending=true;
 const toast=document.querySelector('#toast');
 let state=load(),role='client',route={page:'home',value:''},trail=[],draft={},calendar={mode:'Неделя',date:day()},timer;
 const sdk=()=>window.Telegram?.WebApp;
+let referralCode;
+function trialReferralLink(){
+  if(!referralCode){
+    const key='expert-referral-preview';
+    try{referralCode=localStorage.getItem(key);}catch{}
+    if(!/^[a-f0-9]{8}$/.test(referralCode||'')){
+      referralCode=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('');
+      try{localStorage.setItem(key,referralCode);}catch{}
+    }
+  }
+  return 'https://t.me/aaexpert_bot?start=preview_'+referralCode;
+}
+function referralPreview(){
+  const link=esc(trialReferralLink());
+  return heading('Пригласи друга','Предпросмотр реферальной программы')+
+    '<section class="card section detail"><h2>20% за рекомендацию</h2><p>Друг покупает приложение по твоей ссылке, ты получаешь 20% от оплаты за само приложение. Например, с 50 000 ₽ это 10 000 ₽. Обслуживание не входит.</p></section>'+
+    '<section class="card section fields"><h2>Твоя тестовая ссылка</h2><p>Она открывает существующего демо-бота. Приглашения и выплаты пока не учитываются.</p>'+
+    '<input id="referral-link" type="text" aria-label="Тестовая ссылка на бота" value="'+link+'" readonly>'+
+    '<div class="actions">'+btn('Скопировать ссылку','referral-copy','btn')+
+    '<a class="btn secondary" data-action="referral-open" href="'+link+'" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a></div>'+
+    '<p role="status" id="referral-copy-status"></p></section>';
+}
 const isCoach=()=>role==='coach';
 const validDemo=config.demo===true;
 const salesTelegram=/^https:\/\/t\.me\/[A-Za-z][A-Za-z0-9_]{3,31}$/.test(config.salesTelegram)
@@ -52,6 +74,7 @@ function render(scroll=false){
   const roleLabel='Как '+(isCoach()?'клиент':(professions[state.settings.profession]?.[0]||'Коуч').toLowerCase());
   let body;
   if(!validDemo)body=heading('Требуется серверный вход','Рабочая авторизация будет подключена на следующем этапе');
+  else if(page==='referral-preview')body=referralPreview();
   else if(page==='meeting')body=detail(state.bookings.find(x=>x.id===value),isCoach(),state);
   else if(page==='material'){
     const m=state.materials.find(x=>x.id===value)||developmentMaterials(state.settings.profession).find(x=>x.id===value);
@@ -67,7 +90,8 @@ function render(scroll=false){
     (validDemo&&page==='home'&&leadTelegram?'<a class="btn wide" data-action="lead-contact" href="'+
       esc(leadTelegram)+'" target="_blank" rel="noopener noreferrer">Оставить заявку</a>':'')+
     (validDemo&&page==='home'&&salesTelegram?'<a class="btn wide sales-cta" data-action="sales-contact" href="'+
-      esc(salesTelegram)+'" target="_blank" rel="noopener noreferrer">Узнать больше</a>':'')+'</main>'+
+      esc(salesTelegram)+'" target="_blank" rel="noopener noreferrer">Узнать больше</a>':'')+
+    (validDemo&&page==='home'?btn('Пригласи друга','go','btn secondary wide','referral-preview'):'')+'</main>'+
     (validDemo?'<nav class="nav" aria-label="Основная навигация">'+tabs.map(([id,label,symbol])=>btn(icon(symbol)+esc(label),'root','',id,active===id?'aria-current="page"':'')).join('')+'</nav>':'')+'</div>';
   const back=sdk()?.BackButton;
   if(back){if(trail.length)back.show();else back.hide();}
@@ -112,6 +136,21 @@ app.addEventListener('click',event=>{
   const {action,value}=control.dataset;
   const x=state.bookings.find(b=>b.id===value);
   switch(action){
+    case 'referral-copy':{
+      const input=app.querySelector('#referral-link'),info=app.querySelector('#referral-copy-status');
+      if(!input||!info)return;
+      Promise.resolve().then(()=>navigator.clipboard.writeText(input.value)).then(()=>{
+        info.textContent='Ссылка скопирована.';
+      }).catch(()=>{
+        input.focus();input.select();input.setSelectionRange(0,input.value.length);
+        info.textContent='Ссылка выделена. Выбери «Копировать» в меню телефона.';
+      });break;
+    }
+    case 'referral-open':
+      if(sdk()?.initData&&typeof sdk().openTelegramLink==='function'){
+        event.preventDefault();sdk().openTelegramLink(trialReferralLink());
+      }
+      break;
     case 'lead-contact':
     case 'sales-contact':
       if(sdk()?.initData&&typeof sdk().openTelegramLink==='function'){
@@ -257,3 +296,4 @@ function telegram(){
   t.BackButton?.onClick(back);render();
 }
 render();telegram();window.addEventListener('load',telegram); document.querySelector('script[src*=telegram-web-app]')?.addEventListener('load',telegram);
+

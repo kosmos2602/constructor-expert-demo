@@ -181,3 +181,19 @@ a:focus-visible{outline:2px solid var(--telegram);outline-offset:3px}
   .development-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .row[data-action=start] small { white-space: pre-line; }
+
+/* Акцент на ссылке после знакомства с демо. */
+.shell .sales-cta {
+  min-height: 48px;
+  margin-top: 24px;
+  text-decoration: none;
+  outline-offset: 4px;
+}
+.shell .sales-cta:focus-visible { outline: 3px solid var(--telegram); }
+@media (prefers-reduced-motion: no-preference) {
+  .shell .sales-cta { animation: sales-cta-pulse 2s ease-out 2; }
+}
+@keyframes sales-cta-pulse {
+  0%, 28% { box-shadow: 0 0 0 0 var(--primary); }
+  75%, 100% { box-shadow: 0 0 0 8px transparent; }
+}

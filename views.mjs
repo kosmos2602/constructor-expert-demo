@@ -62,17 +62,26 @@ export function clientHome(s){
     : !s.api&&Object.hasOwn(portraitTiles,profession)
     ? '<div class="expert-portrait"><svg role="img" aria-label="Портрет специалиста" viewBox="'+portraitTiles[profession]+'" preserveAspectRatio="xMidYMin slice"><image href="./assets/expert-portraits.png" width="1254" height="1254"/></svg></div>'
     : '';
-  const hero='<section class="hero"><div class="hero-copy"><p>'+esc(s.api?s.settings.specialization:s.settings.specialization||config.coach.role)+'</p><h2>'+esc(s.settings.name)+'</h2><p>'+esc(s.settings.description)+'</p>'+btn(isBeauty?'Выбрать услугу':profession==='trainer'?'Записаться на тренировку':profession&&profession!=='coach'?'Записаться на консультацию':'Записаться на сессию','go','btn','catalog')+'</div>'+
+  const intro=s.services.find(x=>x.id==='intro');
+  const freeCoachIntro=!s.api&&profession==='coach'&&intro?.prices.length===1&&intro.prices[0]===0
+    && !intro.priceLabel && intro.minutes.length===1&&intro.formats.length===1&&intro.formats[0]==='Онлайн';
+  const mainAction=freeCoachIntro
+    ? btn('Первая встреча бесплатно','start','btn hero-primary',intro.id)+
+      '<p class="hero-meta">'+esc(intro.minutes[0])+' мин · Онлайн · Без оплаты</p>'+
+      btn('Все услуги','go','btn hero-secondary','catalog')
+    : btn(s.api?'Записаться на сессию':'Все услуги','go','btn hero-primary','catalog');
+  const nameTag=s.api?'h2':'h1';
+  const hero='<section class="hero"><div class="hero-copy"><p>'+esc(s.api?s.settings.specialization:s.settings.specialization||config.coach.role)+'</p><'+nameTag+'>'+esc(s.settings.name)+'</'+nameTag+'><p>'+esc(s.settings.description)+'</p>'+mainAction+'</div>'+
     (demoPortrait||(s.api&&!s.settings.photo?'<div class="portrait-fallback" aria-hidden="true"></div>':
       '<img class="portrait-fallback" src="'+esc(s.api?s.settings.photo:config.coach.portrait)+'" alt="Портрет специалиста" referrerpolicy="no-referrer">'))+'</section>';
   const material=s.materials[0];
-  return heading('Здравствуйте, '+s.profile.name,'Кабинет клиента')+'<div class="layout"><div>'+hero+section('Ваши встречи',next?meeting(next):empty('Ближайших встреч пока нет.'))+'</div><div>'+section(isBeauty?'Услуги':'Консультации',serviceCards(s.services,'start',s.api?undefined:s))+(material?section('Полезные материалы',materialCard(material,s.settings.profession)):'')+section(contactTitle(s.settings.profession),row('Открыть контакты',s.api?'Контакты из профиля':'Демонстрационный контакт','contact','','chat'))+'</div></div>';
+  return (s.api?heading('Здравствуйте, '+s.profile.name,'Кабинет клиента'):'')+'<div class="layout"><div>'+hero+section('Ваши встречи',next?meeting(next):empty('Ближайших встреч пока нет.'))+'</div><div>'+section(isBeauty?'Услуги':'Консультации',serviceCards(s.services,'start',s.api?undefined:s))+(material?section('Полезные материалы',materialCard(material,s.settings.profession)):'')+section(contactTitle(s.settings.profession),row('Открыть контакты',s.api?'Контакты из профиля':'Демонстрационный контакт','contact','','chat'))+'</div></div>';
 }
 export function clientView(page,s,d,payload){
   const selected=s.bookings.find(x=>x.id===payload);
   const svc=s.services.find(x=>x.id===d.service);
   switch(page){
-    case 'catalog': return heading(s.settings.profession==='beauty'?'Услуги':'Консультации',s.settings.profession==='beauty'?'Выберите услугу, чтобы посмотреть свободное время':'Выберите встречу, которая подходит вашему запросу')+stack(s.services.map(x=>'<article class="card detail"><h2>'+esc(x.title)+'</h2><p>'+esc(x.desc)+'</p><small>'+esc(x.formats.join(' / '))+' · '+x.minutes.join(' / ')+' мин</small><strong>'+esc(displayPrice(x))+'</strong>'+btn('Выбрать','start','btn',x.id)+'</article>'));
+    case 'catalog': return heading(s.settings.profession==='beauty'?'Услуги':'Консультации',s.settings.profession==='beauty'?'Выберите услугу, чтобы посмотреть свободное время':'Выберите встречу, которая подходит вашему запросу')+stack(s.services.map(x=>'<article class="card detail"><h2>'+esc(x.title)+'</h2><p>'+esc(x.desc)+'</p><small class="service-format">'+esc(x.formats.join(' / '))+' · '+x.minutes.join(' / ')+' мин</small><strong class="service-price">'+esc(displayPrice(x))+'</strong>'+btn(x.formats.length===1&&x.minutes.length===1?'Посмотреть свободное время':'Выбрать формат и время','start','btn',x.id)+'</article>'));
     case 'format': return heading(svc.title,'Формат и длительность')+section('Формат',tabs(svc.formats,d.format,'format'))+section('Длительность','<div class="actions">'+svc.minutes.map((m,i)=>btn(m+' мин · '+esc(svc.priceLabel??money(svc.prices[i])),'variant','btn quiet',i,'aria-pressed="'+(d.variant===i)+'"')).join('')+'</div>')+btn('Выбрать дату','go','btn wide','slot');
     case 'slot': {
       const dates=bookingDates();
@@ -80,14 +89,16 @@ export function clientView(page,s,d,payload){
       const times=bookingTimes.filter(t=>isUpcoming(d.date,t,now)&&available(s,{...d,time:t},d.edit));
       const zone=d.actor==='coach'?'Europe/Moscow':s.profile.zone;
       return heading(d.edit?'Перенести встречу':'Дата и время','Время отображается в зоне «'+(zoneNames[zone]||zone)+'»')+
+        '<div class="card slot-summary" aria-label="Выбранная услуга"><strong>'+esc(d.title)+'</strong><p>'+
+        esc(d.minutes)+' мин · '+esc(d.format)+' · '+esc(money(d.price))+'</p></div>'+
         section('Выберите день','<div class="days">'+dates.map(dt=>btn(esc(dateLabel(dt,{weekday:'short',day:'numeric',month:'short'})),'date','btn quiet',dt,'aria-pressed="'+(d.date===dt)+'"')).join('')+'</div>')+
         section('Свободное время',times.length?'<div class="slots">'+times.map(t=>btn(esc(displayTime(d.date,t,zone).slice(-5)),'time','btn quiet',t,'aria-pressed="'+(d.time===t)+'"')).join('')+'</div>':empty('На эту дату свободных окон нет. Выберите другой день.'))+
         btn('Продолжить','after-slot','btn wide','',d.time?'':'disabled');
     }
-    case 'intake': return heading('Данные для записи','Используйте только вымышленные данные')+form('intake',field('Ваше имя','name',d.name)+field('Демонстрационный e-mail','contact',d.contact,'email'),'Проверить запись');
+    case 'intake': return heading('Данные для записи','Свои данные вводить не нужно. Можно оставить тестовые имя и почту.')+form('intake',field('Ваше имя','name',d.name)+field('Демонстрационный e-mail','contact',d.contact,'email'),'Проверить запись');
     case 'review': return heading(d.edit?'Проверка переноса':'Проверьте запись')+'<div class="card detail"><h2>'+esc(d.title)+'</h2><p>'+esc(displayTime(d.date,d.time,d.actor==='coach'?'Europe/Moscow':s.profile.zone))+' · '+esc(d.format)+'</p><p>'+d.minutes+' мин · '+money(d.price)+'</p><p>'+esc(d.name)+' · '+esc(d.contact)+'</p></div>'+
       form('confirm',check('Согласен сохранить тестовые данные в этом браузере','agree',false)+(d.edit?'<p>Старая запись сохранится, если новое время занято.</p>':'<p>Демонстрация. Реальная консультация и оплата не создаются.</p>'),d.edit?'Подтвердить перенос':'Подтвердить запись');
-    case 'success': return heading('Запись подтверждена','Демонстрационная встреча добавлена в оба кабинета')+(selected?meeting(selected)+btn('Посмотреть запись у специалиста','show-booking-in-calendar','btn wide',selected.id):'')+btn('В мои встречи','root','btn secondary wide','visits');
+    case 'success': return heading('Запись подтверждена','Демонстрационная встреча добавлена в оба кабинета')+(selected?meeting(selected):'')+btn('В мои встречи','root','btn wide','visits')+(selected?btn('Посмотреть запись у специалиста','show-booking-in-calendar','btn secondary wide',selected.id):'');
     case 'visits': {
       const own=s.bookings.filter(x=>x.client==='demo');
       return heading('Мои встречи','Время в списке указано по Москве')+section('Предстоящие',list(own.filter(future).sort(order),x=>meeting(x),'Предстоящих встреч нет.'))+section('История',list(own.filter(x=>!future(x)).sort((a,b)=>order(b,a)),x=>row(x.title,when(x)+' · '+(status[x.status]||''),'meeting',x.id,'calendar'),'История пока пуста.'));

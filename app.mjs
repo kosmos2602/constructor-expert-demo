@@ -2,7 +2,7 @@ import {config} from './config.mjs?v=lead-request';
 import {day} from './data.mjs';
 import {load,save,reset,book,interval,selectProfession} from './store.mjs';
 import {icon,esc,btn,heading} from './components.mjs';
-import {clientView,coachView,clientList,detail} from './views.mjs?v=single-portrait';
+import {clientView,coachView,clientList,detail} from './views.mjs?v=booking-ux';
 import {professions,professionPalette,contactTitle,developmentMaterials} from './professions.mjs';
 import {contrasted,telegramSurface} from './practice-colors.mjs';
 

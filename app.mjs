@@ -11,27 +11,19 @@ let professionHintPending=true;
 const toast=document.querySelector('#toast');
 let state=load(),role='client',route={page:'home',value:''},trail=[],draft={},calendar={mode:'Неделя',date:day()},timer;
 const sdk=()=>window.Telegram?.WebApp;
-let referralCode;
-function trialReferralLink(){
-  if(!referralCode){
-    const key='expert-referral-preview';
-    try{referralCode=localStorage.getItem(key);}catch{}
-    if(!/^[a-f0-9]{8}$/.test(referralCode||'')){
-      referralCode=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('');
-      try{localStorage.setItem(key,referralCode);}catch{}
-    }
-  }
-  return 'https://t.me/aaexpert_bot?start=preview_'+referralCode;
-}
+const inviteBot='https://t.me/aaexpert_bot';
+const activeReferrals=new URLSearchParams(location.search).get('referrals')==='on';
+const inviteShare='https://t.me/share/url?'+new URLSearchParams({
+  url:inviteBot,text:'Смотри, бесплатное демо приложения для экспертов. Можно выбрать профессию и попробовать записаться.'
+});
+const inviteProgram=inviteBot+'?start=invite';
 function referralPreview(){
-  const link=esc(trialReferralLink());
-  return heading('Пригласи друга','Предпросмотр реферальной программы')+
-    '<section class="card section detail"><h2>20% за рекомендацию</h2><p>Друг покупает приложение по твоей ссылке, ты получаешь 20% от оплаты за само приложение. Например, с 50 000 ₽ это 10 000 ₽. Обслуживание не входит.</p></section>'+
-    '<section class="card section fields"><h2>Твоя тестовая ссылка</h2><p>Она открывает существующего демо-бота. Приглашения и выплаты пока не учитываются.</p>'+
-    '<input id="referral-link" type="text" aria-label="Тестовая ссылка на бота" value="'+link+'" readonly>'+
-    '<div class="actions">'+btn('Скопировать ссылку','referral-copy','btn')+
-    '<a class="btn secondary" data-action="referral-open" href="'+link+'" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a></div>'+
-    '<p role="status" id="referral-copy-status"></p></section>';
+  return heading('Пригласи друга','Покажи знакомому эксперту, как работает приложение')+
+    (activeReferrals?
+      '<section class="card section detail"><h2>Твоя реферальная ссылка</h2><p>Бот выдаст твою личную ссылку и покажет, сколько новых друзей нажали «Старт». Пока учитываются только приглашения: начисления и выплаты не включены.</p>'+
+      '<a class="btn wide" data-action="invite-program" href="'+esc(inviteProgram)+'" target="_blank" rel="noopener noreferrer">Получить реферальную ссылку</a></section>':'')+
+    '<section class="card section detail"><h2>Поделиться бесплатным демо</h2><p>Отправь другу обычную ссылку. Она открывает демо, но не засчитывает рекомендацию.</p>'+
+    '<a class="btn '+(activeReferrals?'secondary ':'')+'wide" data-action="invite-share" href="'+esc(inviteShare)+'" target="_blank" rel="noopener noreferrer">Поделиться в Telegram</a></section>';
 }
 const isCoach=()=>role==='coach';
 const validDemo=config.demo===true;
@@ -136,19 +128,10 @@ app.addEventListener('click',event=>{
   const {action,value}=control.dataset;
   const x=state.bookings.find(b=>b.id===value);
   switch(action){
-    case 'referral-copy':{
-      const input=app.querySelector('#referral-link'),info=app.querySelector('#referral-copy-status');
-      if(!input||!info)return;
-      Promise.resolve().then(()=>navigator.clipboard.writeText(input.value)).then(()=>{
-        info.textContent='Ссылка скопирована.';
-      }).catch(()=>{
-        input.focus();input.select();input.setSelectionRange(0,input.value.length);
-        info.textContent='Ссылка выделена. Выбери «Копировать» в меню телефона.';
-      });break;
-    }
-    case 'referral-open':
+    case 'invite-program':
+    case 'invite-share':
       if(sdk()?.initData&&typeof sdk().openTelegramLink==='function'){
-        event.preventDefault();sdk().openTelegramLink(trialReferralLink());
+        event.preventDefault();sdk().openTelegramLink(action==='invite-program'?inviteProgram:inviteShare);
       }
       break;
     case 'lead-contact':

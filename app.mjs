@@ -1,11 +1,11 @@
 import {symbol} from './button-icons.mjs';
 import {instance} from './instance.mjs';
-import {glyph, welcome, directory, ribbon, links, switcher, chatPreview} from './showcase.mjs';
+import {glyph, welcome, directory, ribbon, links, switcher, chatPreview} from './showcase.mjs?v=photos2';
 import {config} from './config.mjs?v=lead-request';
 import {day} from './data.mjs';
 import {load,save,reset,book,interval,selectProfession} from './store.mjs';
 import {icon,esc,btn,heading} from './components.mjs';
-import {clientView,coachView,clientList,detail} from './views.mjs?v=booking-ux';
+import {clientView,coachView,clientList,detail} from './views.mjs?v=photos2';
 import {profiles,professions,professionPalette,contactTitle,developmentMaterials} from './professions.mjs';
 import {contrasted,telegramSurface} from './practice-colors.mjs';
 
@@ -73,11 +73,96 @@ function applyTheme(){
   Object.entries(colors).forEach(([key,value])=>root.style.setProperty('--'+key,value));
   telegramSurface(root,sdk(),theme==='auto');
 }
+// Images live only in this tab, outside the persisted demo state.
+const previews=new Map();
+function photos(){
+  const id=state.settings.profession;
+  if(!previews.has(id))previews.set(id,{});
+  return previews.get(id);
+}
+function removePhoto(role){
+  const current=photos();
+  if(current[role])URL.revokeObjectURL(current[role]);
+  delete current[role];
+}
+app.addEventListener('change',async event=>{
+  const input=event.target;
+  const file=input.files?.[0], role=input.dataset.photo;
+  if(!validDemo||!file||!role)return;
+  input.value='';
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)
+    return message('Выберите JPG, PNG или WebP до 15 МБ.');
+  const url=URL.createObjectURL(file);
+  const image=new Image();
+  image.src=url;
+  input.disabled=true;
+  try{
+    await image.decode();
+    if(!input.isConnected){URL.revokeObjectURL(url);return;}
+    removePhoto(role);
+    photos()[role]=url;
+    refreshPhotos();
+  }catch{
+    URL.revokeObjectURL(url);
+    message('Не удалось открыть фото. Выберите другой файл.');
+  }finally{input.disabled=false;}
+});
+function refreshPhotos(){
+  // Preserve unsaved fields when changing a portrait.
+  const values=[...app.querySelectorAll('form input,form textarea,form select')].map(e=>[e.value,e.checked]);
+  render();
+  app.querySelectorAll('form input,form textarea,form select').forEach((e,i)=>{
+    if(values[i])[e.value,e.checked]=values[i];
+  });
+}
+let bannerTimer;
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stopBanner(){clearInterval(bannerTimer);}
+function startBanner(){
+  const banner=app.querySelector('.winter');
+  const toggle=banner?.querySelector('[data-slide="pause"]');
+  if(!toggle)return;
+  const slides=[...banner.querySelectorAll('.banner-slide')];
+  let index=0, touch;
+  function show(step){
+    slides[index].hidden=true;
+    index=(index+step+slides.length)%slides.length;
+    slides[index].hidden=false;
+    banner.dataset.index=index;
+  }
+  function playback(){
+    stopBanner();
+    toggle.textContent=paused?'▶':'Ⅱ';
+    toggle.setAttribute('aria-label',paused?'Включить смену баннеров':'Приостановить смену баннеров');
+    if(!paused)bannerTimer=setInterval(()=>{if(!document.hidden)show(1);},7000);
+  }
+  function manual(step){
+    paused=true;
+    show(step);
+    playback();
+  }
+  banner.addEventListener('click',e=>{
+    const command=e.target.closest('button')?.dataset.slide;
+    if(command==='pause'){paused=!paused;playback();}
+    else if(command)manual(Number(command));
+  });
+  banner.addEventListener('touchstart',e=>{touch=e.touches[0];},{passive:true});
+  banner.addEventListener('touchend',e=>{
+    if(!touch)return;
+    const dx=e.changedTouches[0].clientX-touch.clientX;
+    const dy=e.changedTouches[0].clientY-touch.clientY;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))manual(dx<0?1:-1);
+    touch=null;
+  },{passive:true});
+  playback();
+}
 function render(scroll=false){
+  stopBanner();
   const offset=scroll?0:app.querySelector("main")?.scrollTop||0;
   applyTheme();
   if(route.page==='welcome'||route.page==='directory'){
     app.innerHTML=route.page==='welcome'?welcome():directory();
+    startBanner();
     if(scroll)window.scrollTo(0,0);
     const backButton=sdk()?.BackButton;
     if(trail.length)backButton?.show();else backButton?.hide();
@@ -97,9 +182,9 @@ function render(scroll=false){
     const m=state.materials.find(x=>x.id===value)||developmentMaterials(state.settings.profession).find(x=>x.id===value);
     body=m?heading(m.title)+'<article class="card material-text">'+m.body.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</article>':heading('Материал недоступен');
   } else if(page==='contact')body=heading(contactTitle(state.settings.profession))+'<p class="card">Демонстрационный контакт: '+esc(state.settings.contact)+'</p>';
-  else if(clientPages.has(page))body=clientView(page,state,draft,value);
-  else body=coachView(page,state,value,calendar);
-  app.innerHTML='<div class="shell"><header class="topbar"><div class="brand" style="min-width:0"><span class="logo" style="flex:none">'+glyph(profiles[state.settings.profession])+'</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+title+'</span></div><div class="tools">'+
+  else if(clientPages.has(page))body=clientView(page,{...state,photos:photos()},draft,value);
+  else body=coachView(page,{...state,photos:photos()},value,calendar);
+  app.innerHTML='<div class="shell"><header class="topbar"><div class="brand" style="min-width:0"><span class="logo" style="flex:none">'+(validDemo&&photos()[role]?'<img alt="" src="'+esc(photos()[role])+'">':glyph(profiles[state.settings.profession]))+'</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+title+'</span></div><div class="tools">'+
     btn(icon('sun'),'theme','icon-btn','','aria-label="Сменить тему"')+btn('Профессии','directory','mode')+
     '</div></header><main tabindex="-1">'+(validDemo?'<span class="badge">Демо · тестовые данные</span>':'')+
     (trail.length?'<div>'+btn(icon('back')+'Назад','back','back')+'</div>':'')+
@@ -109,6 +194,7 @@ function render(scroll=false){
     (validDemo?'<nav class="nav" aria-label="Основная навигация">'+tabs.map(([id,label,symbol])=>btn(icon(symbol)+esc(label),'root','',id,active===id?'aria-current="page"':'')).join('')+'</nav>':'')+'</div>';
   const back=sdk()?.BackButton;
   if(back){if(trail.length)back.show();else back.hide();}
+  startBanner();
   app.querySelector('main').scrollTop=offset;
   if(scroll){window.scrollTo(0,0);app.querySelector('main').focus({preventScroll:true});}
 }
@@ -156,6 +242,7 @@ app.addEventListener('click',event=>{
   if(action==='invite-program')track('invite_request');
   if(action==='role'&&isCoach())track('preview');
   switch(action){
+    case 'remove-photo':removePhoto(value);refreshPhotos();break;
     case 'open-current':root(isCoach()?'coach':'home');break;
     case 'directory':go('directory');break;
     case 'pick':{
@@ -234,7 +321,7 @@ app.addEventListener('click',event=>{
       render();break;
     }
     case 'unblock':dialog('Снять блокировку?','Интервал снова доступен при отсутствии других встреч.',()=>{state.blocks=state.blocks.filter(b=>b.id!==value);persist();render();});break;
-    case 'reset':dialog('Сбросить демоданные?','Все тестовые изменения в этом браузере будут удалены.',()=>{state=reset();calendar={mode:'Неделя',date:day()};root(isCoach()?'coach':'home');message('Демоданные восстановлены.');});break;
+    case 'reset':dialog('Сбросить демоданные?','Все тестовые изменения в этом браузере будут удалены.',()=>{removePhoto('client');removePhoto('coach');state=reset();calendar={mode:'Неделя',date:day()};root(isCoach()?'coach':'home');message('Демоданные восстановлены.');});break;
   }
 });
 app.addEventListener('input',event=>{

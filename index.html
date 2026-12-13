@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles.css?v=profession-wiggle">
   <!-- Официальный SDK. Прототип сохраняет работоспособность без Telegram. -->
   <script async src="https://telegram.org/js/telegram-web-app.js?62"></script>
-  <link rel="stylesheet" href="./cosmos.css?v=final">
+  <link rel="stylesheet" href="./cosmos.css?v=photos2">
 <link rel="stylesheet" href="./splash.css">
 </head>
 <body>
@@ -24,7 +24,7 @@
   <script type="module">
     try{
       const [{launch},{instance}]=await Promise.all([import('./splash.mjs'),import('./instance.mjs')]);
-      await launch(instance,()=>import('./app.mjs?v=splash'));
+      await launch(instance,()=>import('./app.mjs?v=photos2'));
     }catch{
       const host=document.getElementById('launch');
       host.classList.add('failure');

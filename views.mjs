@@ -47,6 +47,16 @@ function materialCard(material,profession){
     'material','card material',material.id);
 }
 
+function photoPicker(s,role){
+  const title=role==='coach'?'Фото специалиста':'Фото клиента';
+  const src=s.photos?.[role];
+  return '<section class="card photo-picker">'+
+    (src?'<img alt="'+title+'" src="'+esc(src)+'">':icon('user'))+
+    '<div><strong>'+title+'</strong><small>Только для примерки. Фото исчезнет при перезагрузке и не отправится на сервер.</small></div>'+
+    '<label class="btn">'+(src?'Заменить фото':'Выбрать фото')+
+    '<input type="file" data-photo="'+role+'" accept="image/jpeg,image/png,image/webp"></label>'+
+    (src?btn('Убрать фото','remove-photo','btn quiet',role):'')+'</section>';
+}
 const portraitTiles = {
   expert: '0 0 627 627',
   psychologist: '627 0 627 627',
@@ -58,7 +68,9 @@ export function clientHome(s){
   const next=s.bookings.filter(x=>x.client===(s.api?String(s.profile.id):'demo') && (s.api?x.status==='confirmed'&&Date.parse(x.start)>Date.now():future(x))).sort(order)[0];
   const profession=s.settings.profession;
   const isBeauty=!s.api&&profession==='beauty';
-  const demoPortrait=isBeauty
+  const demoPortrait=!s.api&&s.photos?.coach
+    ? '<div class="custom-portrait"><img src="'+esc(s.photos.coach)+'" alt="Фото специалиста"></div>'
+    : isBeauty
     ? '<img src="./assets/beauty-portrait.jpg" alt="Портрет Софии Мироновой">'
     : !s.api&&Object.hasOwn(portraitTiles,profession)
     ? '<div class="expert-portrait"><svg role="img" aria-label="Портрет специалиста" viewBox="'+portraitTiles[profession]+'" preserveAspectRatio="xMidYMin slice"><image href="./assets/expert-portraits.png" width="1254" height="1254"/></svg></div>'
@@ -74,7 +86,7 @@ export function clientHome(s){
   const nameTag=s.api?'h2':'h1';
   const hero='<section class="hero"><div class="hero-copy"><p>'+esc(s.api?s.settings.specialization:s.settings.specialization||config.coach.role)+'</p><'+nameTag+'>'+esc(s.settings.name)+'</'+nameTag+'><p>'+esc(s.settings.description)+'</p>'+mainAction+'</div>'+
     (demoPortrait||(s.api&&!s.settings.photo?'<div class="portrait-fallback" aria-hidden="true"></div>':
-      '<img class="portrait-fallback" src="'+esc(s.api?s.settings.photo:config.coach.portrait)+'" alt="Портрет специалиста" referrerpolicy="no-referrer">'))+'</section>';
+      '<img class="portrait-fallback'+(!s.api&&profession==='coach'?' coach-portrait':'')+'" src="'+esc(s.api?s.settings.photo:config.coach.portrait)+'" alt="Портрет специалиста" referrerpolicy="no-referrer">'))+'</section>';
   const material=s.materials[0];
   return (s.api?heading('Здравствуйте, '+s.profile.name,'Кабинет клиента'):'')+'<div class="layout"><div>'+hero+section('Ваши встречи',next?meeting(next):empty('Ближайших встреч пока нет.'))+'</div><div>'+section(isBeauty?'Услуги':profession==='trainer'?'Тренировки':'Консультации',serviceCards(s.services,'start',s.api?undefined:s))+(material?section('Полезные материалы',materialCard(material,s.settings.profession)):'')+section(contactTitle(s.settings.profession),row('Открыть контакты',s.api?'Контакты из профиля':'Демонстрационный контакт','contact','','chat'))+'</div></div>';
 }
@@ -108,7 +120,7 @@ export function clientView(page,s,d,payload){
       '<div class="development-grid">'+developmentMaterials(s.settings.profession)
         .map(m=>materialCard(m,s.settings.profession)).join('')+'</div>'+
       (s.materials.some(m=>m.id!=='starter')?section('От специалиста',list(s.materials.filter(m=>m.id!=='starter'),m=>materialCard(m,s.settings.profession),'')):'');
-    case 'profile': return heading('Профиль','Тестовые данные хранятся в этом браузере')+form('profile',field('Имя','name',s.profile.name)+field('Демонстрационный e-mail','contact',s.profile.contact,'email')+
+    case 'profile': return heading('Профиль','Тестовые данные хранятся в этом браузере')+(s.api?'':photoPicker(s,'client'))+form('profile',field('Имя','name',s.profile.name)+field('Демонстрационный e-mail','contact',s.profile.contact,'email')+
       '<label>Часовой пояс<select name="zone">'+Object.entries(zoneNames).map(([i,n])=>'<option value="'+i+'" '+(s.profile.zone===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+check('Напоминания о встречах','remind',s.profile.remind))+
       section('Конфиденциальность',row('Ваши данные','Посмотреть, что сохраняется','go','privacy','user'));
     case 'privacy': return heading('Конфиденциальность')+empty('Данные используются только для демонстрации. Они сохраняются в localStorage этого браузера. Сброс очищает изменения и возвращает примеры; вводите только вымышленные данные.')+btn('Сбросить демоданные','reset','btn danger wide');
@@ -164,7 +176,7 @@ export function coachView(page,s,payload,calendar,priority=''){
         row('Материалы','Добавить короткий текст для клиентов','go','materials','book')
       ])+btn(symbol('eye')+'Глазами клиента','role','btn wide')+
       btn('Сбросить демоданные','reset','btn danger wide');
-    case 'settings':return heading('Настройки')+form('settings',field('Имя специалиста','name',s.settings.name)+
+    case 'settings':return heading('Настройки')+(s.api?'':photoPicker(s,'coach')+photoPicker(s,'client'))+form('settings',field('Имя специалиста','name',s.settings.name)+
       field('Название приложения','brand',s.settings.brand||config.name)+
       field('Специализация','specialization',s.settings.specialization||config.coach.role)+
       field('Описание','description',s.settings.description)+field('Контакт (демо)','contact',s.settings.contact))+

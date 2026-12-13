@@ -8,10 +8,22 @@ const mark='<span class="orbit">✦</span> DIGITAL COSMOS';
 const theme=()=>btn(icon('sun'),'theme','icon-btn','','aria-label="Сменить тему"');
 const head='<header class="dc-head">'+mark+theme()+'</header>';
 const snow=Array.from({length:20},(_,i)=>'<i style="left:'+((i*37)%99)+'%;--y:'+((i*23)%100)+'%;animation-delay:-'+i*1.23+'s"></i>').join('');
-export const ribbon=()=>instance.holiday && Date.now()<Date.parse('2027-01-16T00:00:00+03:00')?
-  '<aside class="winter"><div class="flakes" aria-hidden="true">'+snow+'</div>'+
-  '<strong>2027 год начинается<br>с пространства для роста</strong>'+
-  '<span aria-hidden="true">✦</span><small>Время новых возможностей,<br>осознанных решений и больших перемен</small></aside>':'';
+export function ribbon(){
+  if(!instance.holiday || Date.now()>=Date.parse('2027-01-16T00:00:00+03:00'))return '';
+  const slides=[
+    ['2027 год начинается<br>с пространства для роста','Время новых возможностей,<br>осознанных решений и больших перемен']
+  ];
+  if(instance.mode==='demo'&&instance.modules.includes('marketing')){
+    slides.push(['Твоё приложение<br>прямо в мессенджере','Без лишних установок.<br>Всегда под рукой у твоих клиентов.'],
+      ['Новогоднее предложение','Скидка 90% на разработку<br>твоего приложения']);
+  }
+  return '<aside class="winter" aria-label="Новогодние баннеры"><div class="flakes" aria-hidden="true">'+snow+'</div>'+
+    slides.map(([title,copy],i)=>'<div class="banner-slide"'+(i?' hidden':'')+'><strong>'+title+
+      '</strong><span aria-hidden="true">✦</span><small>'+copy+'</small></div>').join('')+
+    (slides.length>1?'<button type="button" data-slide="-1" aria-label="Предыдущий баннер">'+icon('back')+'</button>'+
+      '<button type="button" data-slide="1" aria-label="Следующий баннер">'+icon('arrow')+'</button>'+
+      '<button type="button" data-slide="pause" aria-label="Пауза"></button>':'')+'</aside>';
+}
 export const welcome=()=>'<main class="dc">'+head+'<section class="dc-intro"><small>Интерактивное демо</small><h1>Примерь цифрового помощника на свой бизнес.</h1><p>Выбери свою профессию, изучи возможности приложения, посмотри на него глазами своего клиента и узнай, как можно автоматизировать именно твою работу.</p>'+btn('Выбрать профессию '+icon('arrow'),'directory','btn wide pick-cta')+'</section>'+choices()+ribbon()+'</main>';
 export const glyph=p=>'<svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+p.glyph+'"/></svg>';
 export function directory(){
